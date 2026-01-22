@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cộng/Trừ Số Thập Phân - Kéo Thả cùng Robo Toán</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --accent-color: #FFD700; /* Vàng Gold */
+            --danger-color: #F44336;
+            
+            /* Màu rổ */
+            --basket-left-bg: #FFDAB9;
+            --basket-left-border: #FFB74D;
+            --basket-right-bg: #A7C7E7;
+            --basket-right-border: #64B5F6;
+
+            /* FONT SETTINGS - GLOBAL TIMES NEW ROMAN */
+            --font-main: 'Times New Roman', Times, serif;
+            --font-num: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            /* Gradient nền chính: Nhẹ nhàng, chuyên nghiệp hơn */
+            background: linear-gradient(to bottom, #E3F2FD 0%, #FFFFFF 50%, #E8F5E9 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            padding-bottom: 220px;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* --- HEADER & TIÊU ĐỀ --- */
+        h1 {
+            color: #1565C0; /* Xanh đậm hơn chút cho chuyên nghiệp */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            margin: 20px 0 30px 0;
+            text-align: center;
+            font-size: 2.5em;
+            letter-spacing: 0.5px;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-weight: bold;
+        }
+        
+        .title-icon {
+            font-size: 0.8em;
+            background: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+
+        /* --- CÁC NÚT ĐIỀU KHIỂN --- */
+        .btn-gear {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 2px solid #90A4AE;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.5em;
+            cursor: pointer;
+            z-index: 150;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s, background 0.3s;
+            color: #555;
+        }
+        .btn-gear:hover { transform: rotate(30deg); background: #f5f5f5; }
+
+        /* --- GAME BOARD --- */
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px 50px;
+            border-radius: 15px; /* Bo góc ít hơn */
+            border: 1px solid #CFD8DC;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            max-width: 800px;
+            width: 95%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .question-box {
+            font-size: 2.2em;
+            font-family: var(--font-num);
+            font-weight: bold;
+            color: #37474F;
+            background: #FFF8E1;
+            padding: 15px 40px;
+            border-radius: 8px;
+            border: 1px solid #FFECB3;
+            border-left: 5px solid var(--accent-color);
+            margin-bottom: 20px;
+            text-align: center;
+            min-width: 300px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* --- GRID AREA --- */
+        .grid-area {
+            display: grid;
+            grid-template-columns: repeat(9, 50px);
+            grid-template-rows: repeat(4, 50px);
+            gap: 10px;
+            padding: 20px 30px;
+            border-radius: 8px;
+            border: 1px solid #B0BEC5;
+            position: relative;
+            margin-left: 30px;
+            background-color: #fff;
+            /* Giấy kẻ mờ, thanh lịch hơn */
+            background-image: linear-gradient(#e0e0e0 1px, transparent 1px);
+            background-size: 100% 60px; /* Khớp với (50px cell + 10px gap) */
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
+            transition: border-color 0.3s;
+        }
+        
+        .grid-area.highlight-comma .grid-cell { border-color: rgba(255, 165, 0, 0.5); background-color: rgba(255, 248, 225, 0.5); }
+        
+        .grid-cell {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #ECEFF1;
+            border-radius: 4px; /* Vuông vắn hơn */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+            position: relative;
+            z-index: 2;
+        }
+        /* Highlight specific cells */
+        .cell-warning { background-color: #FFF3E0 !important; border: 2px solid #FF9800 !important; transform: scale(1.05); z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .cell-error { background-color: #FFEBEE !important; border: 2px solid #F44336 !important; }
+
+        .grid-cell[data-row="3"] {
+            background-color: #F1F8E9;
+            border: 1px solid #C5E1A5;
+        }
+
+        .grid-line {
+            position: absolute;
+            top: 148px;
+            left: 15px;
+            right: 15px;
+            height: 2px; /* Mỏng hơn */
+            background-color: #FBC02D;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 5;
+            transition: box-shadow 0.3s, background-color 0.3s;
+        }
+        .grid-line.glow {
+            box-shadow: 0 0 10px #FBC02D;
+            background-color: #FDD835;
+            height: 3px;
+        }
+
+        .operator {
+            position: absolute;
+            left: -40px;
+            top: 55px;
+            font-size: 2.5em;
+            font-weight: normal;
+            color: #78909C;
+            font-family: var(--font-num);
+        }
+
+        /* --- TILES --- */
+        .tile {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            cursor: grab;
+            font-family: var(--font-num);
+            font-size: 1.6em;
+            font-weight: bold;
+            color: white;
+            z-index: 1001;
+            user-select: none;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .tile:active { cursor: grabbing; transform: scale(1.05); }
+        /* Màu sắc trang nhã hơn */
+        .tile.basket-tile { background: radial-gradient(circle at 30% 30%, #FF8A65, #D84315); border: 2px solid #fff; }
+        .tile.basket-tile::after { display: none; /* Bỏ mắt cười */ }
+        .tile.basket-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        
+        .tile.basket-tile.right-side { background: radial-gradient(circle at 30% 30%, #64B5F6, #1565C0); border: 2px solid #fff; }
+        
+        .tile.comma {
+            background: radial-gradient(circle at 30% 30%, #4DB6AC, #00695C);
+            border-radius: 8px; /* Dấu phẩy hình vuông bo góc */
+            transform: none; /* Không xoay */
+            width: 40px; height: 40px;
+            margin-top: 5px;
+            border: 2px solid #fff;
+        }
+        .tile.comma span { transform: none; display: block; margin-top: -5px; font-weight: bold; font-size: 2em; line-height: 1;}
+
+        /* --- BASKETS --- */
+        .basket-container {
+            position: fixed;
+            bottom: 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+        #container-left { left: 240px; /* Shifted for Robot */ }
+        #container-right { right: 20px; }
+
+        .basket {
+            width: 240px;
+            height: 80px;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            background-color: rgba(255,255,255,0.95);
+            border: 1px solid #ddd;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+        .basket:hover, .basket.active { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); border-color: var(--secondary-color); }
+        .basket::before { display: none; /* Bỏ tay cầm giả */ }
+        
+        /* Label cho rổ */
+        .basket::after {
+            content: attr(data-label);
+            position: absolute; top: -25px; left: 0; width: 100%; text-align: center;
+            font-size: 0.9em; font-weight: bold; color: #78909C; text-transform: uppercase;
+        }
+
+        #basket-left { border-bottom: 4px solid #FFCC80; }
+        #basket-right { border-bottom: 4px solid #90CAF9; }
+
+        .basket-items { display: flex; gap: 6px; justify-content: center; width: 100%; flex-wrap: wrap; margin-top: 10px;}
+
+        /* --- CONTROLS --- */
+        .controls { margin-top: 25px; display: flex; gap: 15px; justify-content: center; }
+        button {
+            padding: 10px 30px; font-size: 1.1em; border: none; border-radius: 6px;
+            cursor: pointer; font-family: var(--font-main); font-weight: bold;
+            transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            color: white; text-transform: none; letter-spacing: 0.5px;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+        button:active { transform: translateY(0); }
+        .btn-check { background: #43A047; }
+        .btn-reset { background: #E53935; }
+        .btn-new { background: #1E88E5; display: none; }
+        
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
+        .shake { animation: shake 0.3s; }
+
+        /* Canvas Layers */
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 200; }
+        
+        /* --- MODAL --- */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(3px); animation: fadeIn 0.2s; }
+        .modal-content { background: #fff; margin: 3% auto; padding: 30px; border-radius: 10px; width: 90%; max-width: 600px; border: 1px solid #ccc; box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative; display: flex; flex-direction: column; max-height: 90vh; overflow-y: auto; }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; color: #999; z-index: 10; transition: color 0.2s; }
+        .close-btn:hover { color: #333; }
+        .modal-tabs { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 25px; }
+        .tab-btn {
+            background: none; border: none; outline: none; padding: 12px 25px;
+            font-size: 1.1em; font-family: var(--font-main); font-weight: normal;
+            color: #666; cursor: pointer; border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { color: var(--secondary-color); border-bottom-color: var(--secondary-color); font-weight: bold; }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        
+        .setting-row { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+        .setting-row label { font-weight: bold; color: #333; font-size: 1.1em; }
+        .mode-select-box { padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-family: var(--font-main); font-size: 1em; outline: none; cursor: pointer; background: #fff; }
+        
+        /* Styles cho danh sách câu hỏi checkbox */
+        .question-list-container {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fafafa;
+            padding: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            display: none; /* Ẩn mặc định, hiện khi chọn Cộng/Trừ */
+        }
+        .question-list-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 5px;
+        }
+        .select-all-btn {
+            background: none; border: none; color: var(--secondary-color); cursor: pointer; font-size: 0.9em; text-decoration: underline; padding: 0;
+        }
+        .question-item {
+            display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0f0f0;
+        }
+        .question-item:last-child { border-bottom: none; }
+        .question-item input { margin-right: 12px; transform: scale(1.3); cursor: pointer; }
+        .question-item label { cursor: pointer; font-family: monospace; font-size: 1.1em; color: #333; flex: 1; }
+        .question-item:hover { background: #f0f8ff; }
+
+        .question-input { width: 100%; height: 100px; padding: 10px; border-radius: 4px; border: 1px solid #ccc; font-family: monospace; font-size: 0.9em; white-space: pre; overflow-x: auto; color: #555;}
+        
+        @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+        /* --- SEMI-REALISTIC ROBO CSS --- */
+        .robo-container {
+            position: fixed;
+            bottom: 0;
+            left: 30px;
+            z-index: 1500;
+            display: flex;
+            align-items: flex-end;
+            transition: transform 0.3s ease;
+        }
+
+        .speech-bubble {
+            position: absolute;
+            left: 140px;
+            bottom: 280px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 15px 20px;
+            width: 240px;
+            font-size: 1.1em;
+            color: #333;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: scale(0.9) translateY(10px);
+            transition: all 0.4s ease-out;
+            pointer-events: none;
+            z-index: 1501;
+            font-family: var(--font-main);
+            line-height: 1.4;
+        }
+        .speech-bubble.show {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+        .speech-bubble::before {
+            content: ''; position: absolute; bottom: -10px; left: 20px;
+            width: 0; height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid #fff;
+            filter: drop-shadow(0 1px 0 #ddd);
+        }
+
+        .robo-body-group {
+            position: relative; width: 160px; height: 320px; transform-origin: bottom center;
+        }
+
+        .robo-head {
+            width: 70px; height: 85px; border-radius: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            position: absolute; top: 10px; left: 45px; z-index: 20;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: subtleFloat 3s ease-in-out infinite;
+        }
+        .robo-face-plate {
+            width: 56px; height: 40px; background: #102027; border-radius: 15px;
+            display: flex; gap: 8px; justify-content: center; align-items: center;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.8); margin-top: -5px; position: relative;
+        }
+        .robo-eye {
+            width: 14px; height: 6px; background: #00E676; border-radius: 2px;
+            box-shadow: 0 0 8px #00E676; transition: all 0.3s ease;
+        }
+        .robo-head.eye-blue .robo-eye { background: #40C4FF; box-shadow: 0 0 8px #40C4FF; height: 8px; width: 14px; }
+        .robo-head.eye-green .robo-eye { background: #00E676; box-shadow: 0 0 8px #00E676; height: 10px; border-radius: 50%; }
+        .robo-head.eye-orange .robo-eye { background: #FFAB40; box-shadow: 0 0 8px #FFAB40; height: 4px; width: 16px; transform: rotate(0deg); }
+        .robo-mouth { width: 10px; height: 2px; background: #40C4FF; margin-top: 15px; border-radius: 1px; opacity: 0.5; box-shadow: 0 0 4px #40C4FF; }
+        
+        .robo-neck { width: 24px; height: 15px; background: repeating-linear-gradient(to bottom, #546E7A 0, #546E7A 3px, #455A64 3px, #455A64 5px); border-radius: 5px; position: absolute; top: 90px; left: 68px; z-index: 15; }
+        
+        .robo-torso {
+            width: 80px; height: 100px; background: linear-gradient(to bottom, #f5f7fa, #cfd8dc);
+            border-radius: 15px 15px 25px 25px; position: absolute; top: 100px; left: 40px; z-index: 18;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center;
+        }
+        .robo-chest-detail { width: 60px; height: 70px; border: 1px solid rgba(255,255,255,0.5); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; }
+        .robo-screen { width: 30px; height: 30px; background: #263238; border-radius: 4px; display: flex; justify-content: center; align-items: center; color: #40C4FF; font-family: monospace; font-size: 20px; font-weight: bold; box-shadow: inset 0 0 3px rgba(0,0,0,0.5); }
+
+        .limb-segment { background: linear-gradient(90deg, #e0e0e0, #fff, #bdbdbd); border-radius: 10px; position: absolute; box-shadow: 1px 1px 3px rgba(0,0,0,0.1); }
+        .joint { background: radial-gradient(circle at 30% 30%, #78909C, #37474F); border-radius: 50%; position: absolute; }
+        
+        .robo-arm { position: absolute; top: 105px; z-index: 17; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top center; }
+        .arm-left { left: 20px; transform: rotate(10deg); }
+        .arm-right { right: 20px; transform: rotate(-10deg); }
+        .arm-joint-shoulder { width: 22px; height: 22px; top: -5px; left: -1px; }
+        .arm-upper { width: 18px; height: 40px; top: 12px; left: 1px; }
+        .arm-joint-elbow { width: 18px; height: 18px; top: 48px; left: 1px; }
+        .arm-lower { width: 16px; height: 35px; top: 62px; left: 2px; }
+        .hand { width: 18px; height: 20px; background: #90A4AE; border-radius: 5px; top: 95px; left: 1px; position: absolute; }
+
+        .robo-leg { position: absolute; top: 190px; z-index: 16; }
+        .leg-left { left: 45px; }
+        .leg-right { right: 45px; }
+        .leg-upper { width: 22px; height: 50px; top: 0; left: 1px; }
+        .leg-joint-knee { width: 20px; height: 20px; top: 45px; left: 2px; z-index: 2; }
+        .leg-lower { width: 20px; height: 50px; top: 60px; left: 2px; }
+        .foot { width: 34px; height: 16px; background: #546E7A; border-radius: 5px 15px 5px 5px; top: 105px; left: -2px; position: absolute; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        @keyframes subtleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        .pose-point .robo-arm.right { transform: rotate(-110deg) translate(-20px, -10px); }
+        .pose-point .robo-arm.right .hand { background: #2196F3; }
+        .pose-point .robo-head { transform: rotate(5deg); }
+        .pose-think .robo-arm.right { transform: rotate(-140deg) translate(-10px, 0px); }
+        .pose-think .robo-head { transform: rotate(-5deg); }
+        .pose-clap .robo-arm.left { transform: rotate(-30deg); animation: clapLeft 0.5s ease-in-out infinite alternate; }
+        .pose-clap .robo-arm.right { transform: rotate(30deg); animation: clapRight 0.5s ease-in-out infinite alternate; }
+        @keyframes clapLeft { from { transform: rotate(-30deg); } to { transform: rotate(-50deg); } }
+        @keyframes clapRight { from { transform: rotate(30deg); } to { transform: rotate(50deg); } }
+
+        @media (max-width: 900px) {
+            .basket-container { transform: scale(0.8); bottom: 10px; transform-origin: bottom center;}
+            #container-left { left: 140px; }
+            .robo-container { transform: scale(0.7); left: -10px; bottom: -10px; }
+            .speech-bubble { width: 220px; left: 180px; bottom: 350px; }
+            .game-container { padding: 15px; margin-bottom: 50px; }
+            .grid-area { margin-left: 10px; padding: 10px; gap: 4px; }
+            .grid-cell { width: 42px; height: 42px; }
+            .grid-line { top: 125px; } 
+            h1 { font-size: 1.8em; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+    <button class="btn-gear" onclick="openHelp()" title="Cài đặt">⚙️</button>
+
+    <!-- Modal -->
+    <div id="help-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeHelp()">&times;</span>
+            <div class="modal-tabs">
+                <button class="tab-btn active" onclick="switchTab('guide')">Hướng dẫn</button>
+                <button class="tab-btn" onclick="switchTab('teacher')">Giáo viên</button>
+            </div>
+            
+            <div id="tab-guide" class="tab-content active">
+                <ul style="line-height: 1.8; font-size: 1.1em; color: #444;">
+                    <li><strong>Bước 1:</strong> Đọc đề bài ở khung màu vàng trên cùng.</li>
+                    <li><strong>Bước 2:</strong> Kéo các số từ <strong>2 rổ phía dưới</strong> lên bảng để đặt tính.</li>
+                    <li><strong>Bước 3:</strong> Tính toán và điền kết quả vào hàng cuối cùng.</li>
+                    <li><strong>Lưu ý:</strong> Robo Toán sẽ quan sát và đưa ra gợi ý nếu em gặp khó khăn.</li>
+                </ul>
+            </div>
+            
+            <div id="tab-teacher" class="tab-content">
+                <div class="setting-row">
+                    <label>1. Chọn dạng bài:</label>
+                    <select id="mode-select" class="mode-select-box" onchange="changeMode()">
+                        <option value="random">Ngẫu nhiên (Tự tạo số)</option>
+                        <option value="add">Phép Cộng (Từ ngân hàng câu hỏi)</option>
+                        <option value="sub">Phép Trừ (Từ ngân hàng câu hỏi)</option>
+                    </select>
+                </div>
+
+                <!-- Khu vực hiển thị danh sách câu hỏi lọc được -->
+                <div id="question-selection-container" class="question-list-container">
+                    <div class="question-list-header">
+                        <span style="font-weight: bold; font-size: 0.9em; color:#555;">Danh sách bài tập:</span>
+                        <button class="select-all-btn" onclick="toggleSelectAll()">Chọn/Bỏ chọn tất cả</button>
+                    </div>
+                    <div id="question-list">
+                        <!-- Checkboxes will be injected here -->
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <label>2. Dữ liệu ngân hàng câu hỏi (Nguồn):</label>
+                    <p style="font-size: 0.9em; color: #888; margin: 2px 0;">Sửa đổi dữ liệu tại đây. Định dạng: mỗi dòng một phép tính.</p>
+                    <textarea id="custom-questions" class="question-input" oninput="changeMode()" placeholder="12,5 + 5,6&#10;9,8 - 2,3">6,8 + 9,7
+5,34 + 7,49
+8,16 + 5,9
+18,6 + 8,72
+7,635 + 6,249
+23,58 + 5,271
+4,61 + 8
+56 + 3,7
+5,8 - 3,9
+2,53 - 1,62
+17,96 - 8,5
+4,21 - 1,08
+25,9 - 13,84
+7,6 - 1,51
+21,4 - 6
+9 - 3,5
+7,8 + 11,6
+9,12 + 9,21
+15,7 + 1,57
+9,03 + 3,38
+76,8 - 1,9
+9,63 - 5,275
+19,3 - 11
+27 - 1,2
+34,28 + 19,45
+68,72 - 39,24</textarea>
+                </div>
+                
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+                    <button onclick="saveCustomQuestions()" style="background:var(--primary-color); color:white;">Lưu & Bắt đầu</button>
+                    <button onclick="clearCustomQuestions()" style="background:#90A4AE; color:white;">Mặc định</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h1>
+        <div class="title-icon" id="title-icon">+</div>
+        <span id="game-title">Cộng Số Thập Phân</span>
+    </h1>
+
+    <div class="game-container" id="game-board">
+        <div class="question-box" id="question">Đang tải đề...</div>
+        
+        <div class="grid-area" id="grid">
+            <div class="operator" id="operator-sign">+</div>
+            <div class="grid-line" id="grid-line"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-check" onclick="checkAnswer()">Kiểm Tra</button>
+            <button class="btn-new" id="btn-new" onclick="initGame()">Bài Tiếp</button>
+            <button class="btn-reset" onclick="resetCurrentBoard()">Làm Lại</button>
+        </div>
+    </div>
+
+    <!-- ROBO -->
+    <div class="robo-container">
+        <div class="speech-bubble" id="robo-speech">
+            Xin chào! Mình là <strong>Robo Toán</strong>.<br>Mời bạn kéo các số vào bảng để bắt đầu bài học.
+        </div>
+        <div class="robo-body-group" id="robo-char">
+            <div class="robo-head" id="robo-head">
+                <div class="robo-face-plate">
+                    <div class="robo-eye left"></div>
+                    <div class="robo-eye right"></div>
+                </div>
+                <div class="robo-mouth"></div>
+            </div>
+            <div class="robo-neck"></div>
+            <div class="robo-torso">
+                <div class="robo-chest-detail">
+                    <div class="robo-screen" id="robo-screen">➜</div>
+                </div>
+            </div>
+            <div class="robo-arm arm-left">
+                <div class="joint arm-joint-shoulder"></div>
+                <div class="limb-segment arm-upper"></div>
+                <div class="joint arm-joint-elbow"></div>
+                <div class="limb-segment arm-lower"></div>
+                <div class="hand"></div>
+            </div>
+            <div class="robo-arm arm-right">
+                <div class="joint arm-joint-shoulder"></div>
+                <div class="limb-segment arm-upper"></div>
+                <div class="joint arm-joint-elbow"></div>
+                <div class="limb-segment arm-lower"></div>
+                <div class="hand"></div>
+            </div>
+            <div class="robo-leg leg-left">
+                <div class="limb-segment leg-upper"></div>
+                <div class="joint leg-joint-knee"></div>
+                <div class="limb-segment leg-lower"></div>
+                <div class="foot"></div>
+            </div>
+            <div class="robo-leg leg-right">
+                <div class="limb-segment leg-upper"></div>
+                <div class="joint leg-joint-knee"></div>
+                <div class="limb-segment leg-lower"></div>
+                <div class="foot"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BASKETS -->
+    <div class="basket-container" id="container-left">
+        <div class="basket" id="basket-left">
+            <div class="basket-items" id="items-left"></div>
+        </div>
+    </div>
+    <div class="basket-container" id="container-right">
+        <div class="basket" id="basket-right">
+            <div class="basket-items" id="items-right"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, now);
+                gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'pop') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(500, now + 0.1);
+                gain.gain.setValueAtTime(0.05, now); gain.gain.linearRampToValueAtTime(0, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+                const line = document.getElementById('grid-line');
+                line.classList.add('glow');
+                setTimeout(() => line.classList.remove('glow'), 400);
+            } else if (type === 'wrong') { 
+                osc.type = 'sine'; osc.frequency.setValueAtTime(150, now);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'correct') { 
+                osc.type = 'sine'; osc.frequency.setValueAtTime(400, now); 
+                osc.frequency.linearRampToValueAtTime(800, now + 0.2);
+                gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            }
+        }
+
+        // --- TTS HELPER ---
+        let currentUtterance = null;
+        function speakText(text) {
+            // Cancel previous speech
+            window.speechSynthesis.cancel();
+
+            // Remove HTML tags for reading
+            const cleanText = text.replace(/<[^>]*>/g, ' '); 
+            
+            const u = new SpeechSynthesisUtterance(cleanText);
+            u.lang = 'vi-VN'; // Vietnamese
+            u.rate = 0.9; // Slightly slower for teaching
+            u.pitch = 1.1; // Slightly higher for "friendly robot" tone
+
+            // Try to find a Vietnamese voice
+            const voices = window.speechSynthesis.getVoices();
+            const viVoice = voices.find(v => v.lang.includes('vi'));
+            if (viVoice) u.voice = viVoice;
+
+            window.speechSynthesis.speak(u);
+            currentUtterance = u;
+        }
+
+        // --- CONFIG ---
+        const ROWS = 4;
+        const COLS = 9;
+        let num1, num2, expectedResult, currentOp = '-';
+        let draggedItem = null;
+        let dragSourceType = null;
+        let customQuestionsList = []; 
+
+        // --- ROBO LOGIC ---
+        const Robo = {
+            head: document.getElementById('robo-head'),
+            screen: document.getElementById('robo-screen'),
+            bubble: document.getElementById('robo-speech'),
+            container: document.querySelector('.robo-body-group'),
+            setState: function(state, message) {
+                this.head.className = 'robo-head';
+                this.container.className = 'robo-body-group';
+                this.bubble.innerHTML = message;
+                this.bubble.classList.add('show');
+                
+                // --- Add Speech Trigger Here ---
+                speakText(message); 
+                // -------------------------------
+
+                if (state === 'idle') {
+                    this.head.classList.add('eye-blue'); this.screen.innerText = "➜";
+                } else if (state === 'guide') {
+                    this.head.classList.add('eye-blue'); this.container.classList.add('pose-point'); this.screen.innerText = "➜";
+                } else if (state === 'warning') {
+                    this.head.classList.add('eye-orange'); this.container.classList.add('pose-think'); this.screen.innerText = "✖";
+                    playSound('wrong');
+                } else if (state === 'success') {
+                    this.head.classList.add('eye-green'); this.container.classList.add('pose-clap'); this.screen.innerText = "✔";
+                    playSound('correct');
+                }
+            },
+            hideSpeech: function() { 
+                this.bubble.classList.remove('show'); 
+                window.speechSynthesis.cancel(); // Stop speaking if user interrupts
+            }
+        };
+
+        function initBaskets() {
+            const leftContainer = document.getElementById('items-left');
+            const rightContainer = document.getElementById('items-right');
+            const createBasketTile = (char, side) => {
+                const el = document.createElement('div');
+                el.className = 'tile basket-tile';
+                if(side === 'right') el.classList.add('right-side');
+                if(char === ',') { el.classList.add('comma'); el.innerHTML = "<span>,</span>"; } 
+                else { el.innerText = char; }
+                el.draggable = true;
+                el.addEventListener('dragstart', (e) => {
+                    draggedItem = e.target; dragSourceType = 'basket'; e.dataTransfer.effectAllowed = 'copy';
+                    document.getElementById(side === 'right' ? 'basket-right' : 'basket-left').classList.add('active');
+                    playSound('click'); Robo.hideSpeech(); 
+                });
+                el.addEventListener('dragend', () => { document.querySelectorAll('.basket').forEach(b => b.classList.remove('active')); });
+                return el;
+            };
+            ['0','1','2','3','4',','].forEach(c => leftContainer.appendChild(createBasketTile(c, 'left')));
+            ['5','6','7','8','9'].forEach(c => rightContainer.appendChild(createBasketTile(c, 'right')));
+        }
+
+        function initGame() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = `<div class="operator" id="operator-sign">-</div><div class="grid-line" id="grid-line"></div>`;
+            grid.className = 'grid-area';
+            document.querySelector('.btn-check').style.display = 'block';
+            document.getElementById('btn-new').style.display = 'none';
+            stopConfetti();
+
+            setupProblem();
+            Robo.setState('idle', 'Bài mới đã sẵn sàng.<br>Mời bạn thực hiện phép tính.');
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('grid-cell');
+                    cell.dataset.row = r; cell.dataset.col = c;
+                    if (r === 2) { cell.style.visibility = 'hidden'; } 
+                    else {
+                        cell.addEventListener('dragover', (e) => e.preventDefault());
+                        cell.addEventListener('drop', handleDrop);
+                        cell.addEventListener('click', handleCellClick);
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function setupProblem() {
+            const modeSelect = document.getElementById('mode-select');
+            
+            if (customQuestionsList.length > 0) {
+                const q = customQuestionsList[Math.floor(Math.random() * customQuestionsList.length)];
+                num1 = q.num1; num2 = q.num2; currentOp = q.op;
+                updateTitleTheme(currentOp);
+                let rawResult = currentOp === '+' ? num1 + num2 : num1 - num2;
+                expectedResult = parseFloat(rawResult.toFixed(6)); 
+            } else {
+                const mode = modeSelect.value;
+                if (mode === 'random') currentOp = Math.random() < 0.5 ? '+' : '-';
+                else if (mode === 'add') currentOp = '+';
+                else currentOp = '-';
+
+                updateTitleTheme(currentOp);
+                num1 = parseFloat((Math.random() * 80 + 10).toFixed(Math.random() > 0.5 ? 1 : 2));
+                if (currentOp === '-') {
+                    num2 = parseFloat((Math.random() * (num1 - 5) + 1).toFixed(Math.random() > 0.5 ? 1 : 2));
+                    expectedResult = parseFloat((num1 - num2).toFixed(2));
+                } else {
+                    num2 = parseFloat((Math.random() * 80 + 1).toFixed(Math.random() > 0.5 ? 1 : 2));
+                    expectedResult = parseFloat((num1 + num2).toFixed(2));
+                }
+            }
+
+            document.getElementById('operator-sign').innerText = currentOp;
+            document.getElementById('question').innerText = 
+                `${num1.toString().replace('.',',')} ${currentOp} ${num2.toString().replace('.',',')} = ?`;
+        }
+
+        function updateTitleTheme(op) {
+            const titleText = document.getElementById('game-title');
+            const iconText = document.getElementById('title-icon');
+            if (op === '+') {
+                titleText.innerText = "Cộng Số Thập Phân";
+                titleText.style.color = "#1565C0"; iconText.innerText = "+"; iconText.style.color = "#1565C0";
+            } else {
+                titleText.innerText = "Trừ Số Thập Phân";
+                titleText.style.color = "#2E7D32"; iconText.innerText = "-"; iconText.style.color = "#2E7D32";
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const cell = e.target.closest('.grid-cell');
+            if (!cell) return;
+            if (cell.hasChildNodes()) cell.innerHTML = '';
+            const clone = draggedItem.cloneNode(true);
+            
+            if (dragSourceType === 'basket') {
+                setupCloneEvents(clone); clone.style.margin = "0"; clone.style.transform = "none";
+                cell.appendChild(clone); playSound('pop');
+            } else if (dragSourceType === 'grid-move') {
+                if (draggedItem.parentNode) draggedItem.parentNode.removeChild(draggedItem);
+                cell.appendChild(draggedItem); playSound('pop');
+            }
+            document.querySelectorAll('.cell-error, .cell-warning').forEach(el => { el.classList.remove('cell-error', 'cell-warning'); });
+            document.getElementById('grid').className = 'grid-area';
+        }
+
+        function setupCloneEvents(clone) {
+            clone.draggable = true;
+            clone.addEventListener('dragstart', (ev) => {
+                draggedItem = ev.target; dragSourceType = 'grid-move'; ev.dataTransfer.effectAllowed = 'move'; Robo.hideSpeech();
+            });
+            clone.addEventListener('mouseenter', () => clone.style.transform = "scale(1.05)");
+            clone.addEventListener('mouseleave', () => clone.style.transform = "scale(1)");
+        }
+        document.addEventListener('dragover', (e) => e.preventDefault());
+        document.addEventListener('drop', (e) => { if (!e.target.closest('.grid-cell') && dragSourceType === 'grid-move') { draggedItem.remove(); playSound('click'); } });
+        function handleCellClick(e) { const cell = e.target.closest('.grid-cell'); if (cell && cell.hasChildNodes()) { cell.firstChild.remove(); playSound('click'); } }
+
+        // --- UPDATED INTELLIGENT CHECK LOGIC (ROBO TOÁN) ---
+        function checkAnswer() {
+            // Reset visuals
+            document.querySelectorAll('.cell-error, .cell-warning').forEach(el => el.classList.remove('cell-error', 'cell-warning'));
+            document.getElementById('grid').className = 'grid-area';
+
+            // Gather Data
+            const cells = document.querySelectorAll('.grid-cell');
+            let rowData = { 0: [], 1: [], 3: [] }; 
+            let commas = { 0: -1, 1: -1, 3: -1 };
+
+            cells.forEach(cell => {
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+                const val = cell.innerText.trim();
+                if (val) {
+                    if (rowData[r]) rowData[r].push({ val, c, el: cell });
+                    if (val === ',') commas[r] = c;
+                }
+            });
+
+            // CASE 0: EMPTY CHECK (Prevent checking empty board)
+            if (rowData[0].length === 0 || rowData[1].length === 0) {
+                Robo.setState('guide', "Bạn chưa hoàn thành việc đặt tính.<br>Hãy kéo số từ rổ lên bảng.");
+                return;
+            }
+
+            // Determine Anchor Column (Reference point for alignment)
+            let anchorCol = -1;
+            if (commas[0] !== -1) anchorCol = commas[0];
+            else if (commas[1] !== -1) anchorCol = commas[1];
+
+            // --- CASE 1: DECIMAL POINT ALIGNMENT ---
+            if (commas[0] !== -1 && commas[1] !== -1) {
+                if (commas[0] !== commas[1]) {
+                    // Highlight misaligned commas
+                    rowData[0].find(i => i.val === ',').el.classList.add('cell-warning');
+                    rowData[1].find(i => i.val === ',').el.classList.add('cell-warning');
+                    document.getElementById('grid').classList.add('highlight-comma');
+                    
+                    Robo.setState('warning', "Các dấu phẩy chưa thẳng cột.<br>Dấu phẩy phải thẳng hàng với nhau.<br>Con hãy kéo lại dấu phẩy cho đúng nhé!");
+                    return;
+                }
+            } else if (anchorCol !== -1) {
+                // One integer, one decimal. Integer must be aligned relative to anchor.
+                // Integer's last digit should be at anchorCol - 1
+                const intRowIdx = commas[0] === -1 ? 0 : 1;
+                const intItems = rowData[intRowIdx];
+                const maxCol = Math.max(...intItems.map(i => i.c));
+                
+                // If integer extends onto or past the comma column of the other number
+                if (maxCol >= anchorCol) {
+                    Robo.setState('warning', "Các chữ số chưa thẳng hàng theo từng cột.<br>Con hãy sắp xếp lại cho đúng hàng đơn vị và phần thập phân nhé!");
+                    intItems.forEach(i => i.el.classList.add('cell-warning'));
+                    return;
+                }
+            } else {
+                // Two integers. Check right alignment.
+                const max0 = Math.max(...rowData[0].map(i => i.c));
+                const max1 = Math.max(...rowData[1].map(i => i.c));
+                if (max0 !== max1) {
+                    Robo.setState('warning', "Các chữ số chưa thẳng hàng theo từng cột.<br>Con hãy sắp xếp lại cho đúng hàng đơn vị nhé!");
+                    return;
+                }
+            }
+
+            // --- CASE 2: DIGIT COLUMN ALIGNMENT (Contiguous Check) ---
+            const hasGaps = (rowItems) => {
+                if (rowItems.length === 0) return false;
+                const minC = Math.min(...rowItems.map(i => i.c));
+                const maxC = Math.max(...rowItems.map(i => i.c));
+                return (maxC - minC + 1) !== rowItems.length;
+            };
+            if (hasGaps(rowData[0]) || hasGaps(rowData[1])) {
+                Robo.setState('guide', "Các con số đang đứng cách xa nhau.<br>Hãy xếp chúng sát lại gần nhau.");
+                return;
+            }
+
+            // --- CASE 3: MISSING ZERO CHECK ---
+            // Calculate required decimal lengths
+            const getDecLen = (num) => { 
+                const parts = num.toString().split('.'); 
+                return parts.length > 1 ? parts[1].length : 0; 
+            };
+            const reqDecLen = Math.max(getDecLen(num1), getDecLen(num2));
+            
+            // Check current grid decimal length (if anchors exist)
+            if (anchorCol !== -1) {
+                const gridDecLen0 = rowData[0].filter(i => i.c > anchorCol).length;
+                const gridDecLen1 = rowData[1].filter(i => i.c > anchorCol).length;
+
+                // If grid has fewer decimals than required math logic
+                if (gridDecLen0 < reqDecLen || gridDecLen1 < reqDecLen) {
+                    const shortRow = gridDecLen0 < reqDecLen ? 0 : 1;
+                    const missingCol = anchorCol + reqDecLen; // The column where 0 is missing
+                    
+                    // Highlight the empty cell where 0 should be
+                    const emptyCell = document.querySelector(`.grid-cell[data-row="${shortRow}"][data-col="${missingCol}"]`);
+                    if(emptyCell) emptyCell.classList.add('cell-warning');
+                    else {
+                        // Fallback if specific cell not found, highlight the whole row
+                        rowData[shortRow].forEach(i => i.el.classList.add('cell-warning'));
+                    }
+
+                    Robo.setState('guide', "Hai số chưa có cùng số chữ số thập phân.<br>Con hãy thêm chữ số 0 cho đủ rồi thực hiện phép tính nhé!");
+                    return;
+                }
+            }
+
+            // --- 4. SANITY CHECK (Operands match question) ---
+            const parseRow = (rid) => {
+                let str = "";
+                rowData[rid].sort((a,b) => a.c - b.c).forEach(item => {
+                    str += item.val;
+                });
+                return parseFloat(str.replace(',','.'));
+            };
+
+            const val0 = parseRow(0);
+            const val1 = parseRow(1);
+            
+            let operandsCorrect = false;
+            if (currentOp === '+') {
+                if ((Math.abs(val0-num1)<0.001 && Math.abs(val1-num2)<0.001) || 
+                    (Math.abs(val0-num2)<0.001 && Math.abs(val1-num1)<0.001)) operandsCorrect = true;
+            } else {
+                if (Math.abs(val0-num1)<0.001 && Math.abs(val1-num2)<0.001) operandsCorrect = true;
+            }
+
+            if (!operandsCorrect) {
+                Robo.setState('warning', "Các số bạn xếp chưa khớp với đề bài.<br>Vui lòng kiểm tra lại đề bài.");
+                return;
+            }
+
+            // --- CASE 4: RESULT CHECK ---
+            // If result row is empty
+            if (rowData[3].length === 0) {
+                Robo.setState('guide', "Cách đặt tính của con đã đúng rồi 👍<br>Bây giờ con hãy tính lại từng cột từ phải sang trái nhé!");
+                return;
+            }
+
+            // Check result comma alignment
+            if (anchorCol !== -1 && commas[3] !== anchorCol) {
+                if (commas[3] !== -1) rowData[3].find(i => i.val === ',').el.classList.add('cell-error');
+                Robo.setState('warning', "Các dấu phẩy chưa thẳng cột.<br>Con hãy kéo lại dấu phẩy kết quả cho đúng nhé!");
+                return;
+            }
+
+            const val3 = parseRow(3);
+            if (Math.abs(val3 - expectedResult) < 0.001) {
+                // --- CASE 5: SUCCESS ---
+                showSuccess();
+            } else {
+                // Result Wrong
+                Robo.setState('guide', "Cách đặt tính của con đã đúng rồi 👍<br>Bây giờ con hãy tính lại từng cột từ phải sang trái nhé!");
+                rowData[3].forEach(i => i.el.classList.add('cell-warning'));
+            }
+        }
+
+        function resetCurrentBoard() {
+            document.querySelectorAll('.grid-cell').forEach(cell => { if(cell.style.visibility !== 'hidden') cell.innerHTML = ''; });
+            Robo.setState('idle', 'Đã xóa bảng.<br>Con làm lại từ đầu nhé!'); playSound('click'); initGame();
+        }
+
+        // --- BACKGROUND & ANIMATION ---
+        const bgCanvas = document.getElementById('bg-canvas'); const bgCtx = bgCanvas.getContext('2d');
+        let bgParticles = [];
+        function resizeBgCanvas() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeBgCanvas); resizeBgCanvas();
+        class CommaParticle {
+            constructor() { this.reset(); }
+            reset() { this.x = Math.random() > 0.5 ? Math.random() * bgCanvas.width * 0.15 : bgCanvas.width - Math.random() * bgCanvas.width * 0.15; this.y = Math.random() * -bgCanvas.height; this.speed = Math.random() * 0.5 + 0.2; this.size = Math.random() * 10 + 5; this.opacity = Math.random() * 0.2 + 0.05; }
+            update() { this.y += this.speed; if (this.y > bgCanvas.height) this.reset(); }
+            draw() { bgCtx.save(); bgCtx.font = `${this.size}px 'Times New Roman'`; bgCtx.fillStyle = `rgba(33, 150, 243, ${this.opacity})`; bgCtx.fillText(",", this.x, this.y); bgCtx.restore(); }
+        }
+        function initBgAnimation() { bgParticles = []; for (let i = 0; i < 25; i++) bgParticles.push(new CommaParticle()); animateBg(); }
+        function animateBg() { bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height); bgParticles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animateBg); }
+
+        function showSuccess() { Robo.setState('success', "Tuyệt vời!<br>Con đã đặt tính đúng và tính đúng rồi.<br>Robo mời con sang bài tiếp theo nhé!"); startConfetti(); document.querySelector('.btn-check').style.display = 'none'; document.getElementById('btn-new').style.display = 'inline-block'; }
+
+        // --- CONFETTI ---
+        let confettiActive = false; let particles = [];
+        const canvas = document.getElementById('confetti-canvas'); const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+        function startConfetti() { if(confettiActive) return; confettiActive = true; particles = []; const colors = ['#F44336','#2196F3','#FFEB3B','#4CAF50','#FF9800']; for(let i=0; i<150; i++) particles.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height-canvas.height, color: colors[Math.floor(Math.random()*colors.length)], size: Math.random()*8+4, speedY: Math.random()*3+2, speedX: Math.random()*4-2, rotation: 0 }); loopConfetti(); }
+        function loopConfetti() { if(!confettiActive) return; ctx.clearRect(0,0,canvas.width,canvas.height); particles.forEach(p => { p.y += p.speedY; p.x += p.speedX; p.rotation += 5; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation*Math.PI/180); ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size); ctx.restore(); if(p.y > canvas.height) p.y = -10; }); requestAnimationFrame(loopConfetti); }
+        function stopConfetti() { confettiActive = false; ctx.clearRect(0,0,canvas.width,canvas.height); }
+
+        // --- UI & TAB LOGIC ---
+        function openHelp() { document.getElementById('help-modal').style.display = 'block'; }
+        function closeHelp() { document.getElementById('help-modal').style.display = 'none'; }
+        window.onclick = (e) => { if(e.target == document.getElementById('help-modal')) closeHelp(); }
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active')); event.target.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active')); document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        // --- DATA PARSING ---
+        function getRawQuestions() {
+            const raw = document.getElementById('custom-questions').value;
+            const lines = raw.split('\n');
+            const questions = [];
+            lines.forEach(l => {
+                const m = l.match(/([\d,\.]+)\s*([\+\-\u2212])\s*([\d,\.]+)/);
+                if(m) {
+                    let op = m[2]; if (op === '−') op = '-';
+                    questions.push({ num1: parseFloat(m[1].replace(',','.')), op: op, num2: parseFloat(m[3].replace(',','.')), str: m[0] });
+                }
+            });
+            return questions;
+        }
+
+        function changeMode() {
+            const mode = document.getElementById('mode-select').value;
+            const listContainer = document.getElementById('question-selection-container');
+            const listDiv = document.getElementById('question-list');
+            
+            listDiv.innerHTML = ""; 
+
+            if (mode === 'random') {
+                listContainer.style.display = 'none';
+                return;
+            }
+
+            listContainer.style.display = 'block';
+            
+            const allQuestions = getRawQuestions();
+            const targetOp = mode === 'add' ? '+' : '-';
+            
+            let count = 0;
+            allQuestions.forEach((q, index) => {
+                if (q.op === targetOp) {
+                    const div = document.createElement('div');
+                    div.className = 'question-item';
+                    const valStr = `${q.num1}|${q.op}|${q.num2}`;
+                    div.innerHTML = `
+                        <input type="checkbox" id="q-${index}" value="${valStr}">
+                        <label for="q-${index}">${q.str}</label>
+                    `;
+                    listDiv.appendChild(div);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                listDiv.innerHTML = `<div style="padding:10px; color:#999; text-align:center;">Không tìm thấy câu hỏi ${mode === 'add' ? 'Phép Cộng' : 'Phép Trừ'} trong ngân hàng dữ liệu.</div>`;
+            }
+        }
+
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('#question-list input[type="checkbox"]');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+        }
+
+        function saveCustomQuestions() {
+            const mode = document.getElementById('mode-select').value;
+            customQuestionsList = []; 
+
+            if (mode === 'random') {
+                alert('Đã lưu chế độ Ngẫu Nhiên! Cửa sổ sẽ đóng lại.');
+            } else {
+                const checkboxes = document.querySelectorAll('#question-list input[type="checkbox"]:checked');
+                if (checkboxes.length === 0) {
+                    alert('Vui lòng chọn ít nhất một câu hỏi trong danh sách, hoặc chuyển sang chế độ Ngẫu nhiên.');
+                    return;
+                }
+                checkboxes.forEach(cb => {
+                    const [n1, op, n2] = cb.value.split('|');
+                    customQuestionsList.push({ num1: parseFloat(n1), op: op, num2: parseFloat(n2) });
+                });
+                alert(`Đã lưu ${customQuestionsList.length} câu hỏi! Cửa sổ sẽ đóng lại.`);
+            }
+            closeHelp();
+            initGame();
+        }
+
+        function clearCustomQuestions() {
+            document.getElementById('mode-select').value = 'random';
+            changeMode(); 
+            alert('Đã quay về mặc định (Ngẫu nhiên).');
+        }
+
+        // --- INIT ---
+        initBaskets();
+        initGame();
+        initBgAnimation();
+        changeMode(); 
+
+    </script>
+</body>
+</html>
